@@ -9,7 +9,7 @@ NOMINATIM_USER_AGENT = "Gambar-Watermark/0.0.1"
 NOMINATIM_MIN_REQUEST_INTERVAL_SECONDS = 1
 INPUT_DIRECTORY = "samples"
 OUTPUT_DIRECTORY = "output"
-WATERMARK_FONT_SIZE = 120
+WATERMARK_FONT_SIZE = 110
 WATERMARK_REFERENCE_IMAGE_HEIGHT = 4096
 WATERMARK_FONT_PATH = os.path.join(
     "fonts", "Google_Sans", "static", "GoogleSans-Regular.ttf"
@@ -149,7 +149,7 @@ def get_location_name(coordinates):
     """
     print(f"    Coordinates: {coordinates}")
     if coordinates == "Unknown Location":
-        return "Unknown Location"
+        return ""
 
     lat, lon = coordinates
     cache_key = (round(lat, 6), round(lon, 6))
@@ -160,7 +160,6 @@ def get_location_name(coordinates):
     _wait_for_nominatim_rate_limit()
 
     # api documentation: https://nominatim.org/release-docs/develop/api/Reverse/
-    # We use zoom=13 to ensure we always get the "suburb" field in the response.
     response = requests.get(
         NOMINATIM_REVERSE_URL,
         params={"lat": lat, "lon": lon, "format": "json", "zoom": 13},
@@ -171,7 +170,8 @@ def get_location_name(coordinates):
     data = response.json()
 
     address = data.get("address", {})
-    location_name = address.get("suburb", "Unknown Location")
+    # Get location name with fallbacks.
+    location_name = address.get("city") or address.get("district") or ""
     _location_name_cache[cache_key] = location_name
 
     return location_name
@@ -217,7 +217,7 @@ def _convert_gps_coordinate(coordinate, ref):
 
 def _format_watermark_date(date):
     if date == "Unknown Date":
-        return date
+        return ""
 
     try:
         year, month, day = date.split("-")
